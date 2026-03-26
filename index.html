@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Examen Unidad 5 - Origen de la vida</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0}
+.container{max-width:900px;margin:auto;background:white;padding:20px;margin-top:30px;border-radius:10px}
+h1{color:#002b5c}
+button{background:#002b5c;color:white;padding:10px;border:none;border-radius:5px;margin:5px;cursor:pointer}
+.timer{font-size:20px;color:#b30000;font-weight:bold}
+.question{margin:20px 0}
+.hidden{display:none}
+.nav{margin-top:10px}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="inicio">
+<h1>Examen Unidad 5 - Evolución</h1>
+<p>Nombre:</p>
+<input type="text" id="nombre">
+<p>Número de cuenta:</p>
+<input type="text" id="cuenta">
+<br><br>
+<button onclick="iniciar()">Comenzar examen</button>
+</div>
+
+<div class="container hidden" id="examen">
+<div class="timer" id="timer"></div>
+<div id="pregunta"></div>
+<div class="nav">
+<button onclick="anterior()">Anterior</button>
+<button onclick="siguiente()">Siguiente</button>
+<button onclick="finalizar()">Finalizar</button>
+</div>
+</div>
+
+<div class="container hidden" id="resultado"></div>
+
+<script>
+
+const preguntas = [
+
+{q:"¿Qué propone la teoría quimiosintética?",o:["Origen divino","Origen químico de la vida","Clonación","Mutaciones"],a:1},
+{q:"¿Quién propuso la teoría quimiosintética?",o:["Darwin","Oparin y Haldane","Mendel","Watson"],a:1},
+{q:"La atmósfera primitiva era:",o:["Oxidante","Reductora","Neutra","Artificial"],a:1},
+{q:"Gas presente en la Tierra primitiva:",o:["Oxígeno","Metano","Nitrógeno puro","Cloro"],a:1},
+{q:"Fuente de energía en la Tierra primitiva:",o:["Electricidad","Rayos solares","Ambas","Ninguna"],a:2},
+{q:"Moléculas formadas primero:",o:["Proteínas","Aminoácidos","ADN","ARN"],a:1},
+{q:"Coacervados son:",o:["Células","Estructuras primitivas","Genes","Proteínas"],a:1},
+{q:"Experimento que simuló la Tierra primitiva:",o:["Darwin","Miller-Urey","Mendel","Pasteur"],a:1},
+{q:"Resultado del experimento de Miller:",o:["ADN","Aminoácidos","Células","Proteínas"],a:1},
+{q:"La vida surgió de:",o:["Materia viva","Materia inerte","Mutaciones","Clonación"],a:1},
+
+{q:"¿Quién propuso la teoría endosimbiótica?",o:["Darwin","Margulis","Mendel","Oparin"],a:1},
+{q:"La teoría endosimbiótica explica:",o:["Origen de vida","Origen eucariota","Mutaciones","Clonación"],a:1},
+{q:"Mitocondrias provienen de:",o:["Virus","Bacterias","ADN","Proteínas"],a:1},
+{q:"Cloroplastos provienen de:",o:["Bacterias fotosintéticas","Virus","ADN","ARN"],a:0},
+{q:"Evidencia de endosimbiosis:",o:["Sin ADN","ADN propio","No se reproducen","No tienen membrana"],a:1},
+{q:"Las mitocondrias tienen:",o:["Una membrana","Doble membrana","Sin membrana","Triple"],a:1},
+{q:"Endosimbiosis significa:",o:["Competencia","Cooperación","Mutación","Clonación"],a:1},
+{q:"Célula procariota es:",o:["Compleja","Simple","Eucariota","Multicelular"],a:1},
+{q:"Célula eucariota es:",o:["Simple","Compleja","Sin núcleo","Pequeña"],a:1},
+{q:"Organelo con ADN propio:",o:["Ribosoma","Mitocondria","Membrana","Pared"],a:1},
+
+{q:"Gas ausente en atmósfera primitiva:",o:["CO2","O2","H2","NH3"],a:1},
+{q:"Radiación importante:",o:["Infrarroja","Ultravioleta","Visible","Microondas"],a:1},
+{q:"Primer paso de vida:",o:["Células","Moléculas orgánicas","Tejidos","Órganos"],a:1},
+{q:"Proteínas derivan de:",o:["Lípidos","Aminoácidos","Carbohidratos","ADN"],a:1},
+{q:"Evolución química implica:",o:["Seres vivos","Reacciones químicas","Clonación","Mutación"],a:1},
+{q:"La vida surge gradualmente:",o:["Sí","No","Aleatoriamente","Artificialmente"],a:0},
+{q:"Cianobacterias originaron:",o:["Mitocondrias","Cloroplastos","Ribosomas","Membrana"],a:1},
+{q:"Teoría endosimbiótica se basa en:",o:["Mutación","Simbiosis","Clonación","Herencia"],a:1},
+{q:"La simbiosis es:",o:["Competencia","Relación beneficiosa","Mutación","Clonación"],a:1},
+{q:"Origen de la vida se estudia en:",o:["Química y biología","Solo física","Matemáticas","Historia"],a:0}
+
+];
+
+let actual=0,respuestas=[],tiempos=[];
+let tiempoInicioPregunta=0;
+let totalTiempo=30*65;
+let timerInterval;
+let inicioExamen;
+
+function iniciar(){
+inicioExamen=Date.now();
+tiempoInicioPregunta=Date.now();
+document.getElementById("inicio").classList.add("hidden");
+document.getElementById("examen").classList.remove("hidden");
+timer();
+mostrar();
+}
+
+function timer(){
+timerInterval=setInterval(()=>{
+totalTiempo--;
+let h=Math.floor(totalTiempo/3600);
+let m=Math.floor((totalTiempo%3600)/60);
+let s=totalTiempo%60;
+document.getElementById("timer").innerText=
+`${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+if(totalTiempo<=0) finalizar();
+},1000);
+}
+
+function mostrar(){
+let p=preguntas[actual];
+let html=`<div class='question'><h3>${actual+1}. ${p.q}</h3>`;
+p.o.forEach((op,i)=>{
+html+=`<label><input type="radio" name="op" value="${i}"> ${op}</label><br>`;
+});
+html+="</div>";
+document.getElementById("pregunta").innerHTML=html;
+tiempoInicioPregunta=Date.now();
+}
+
+function guardarTiempo(){
+let tiempo=(Date.now()-tiempoInicioPregunta)/1000;
+tiempos[actual]=tiempo;
+}
+
+function guardarRespuesta(){
+let sel=document.querySelector('input[name="op"]:checked');
+if(sel) respuestas[actual]=parseInt(sel.value);
+}
+
+function siguiente(){
+guardarTiempo(); guardarRespuesta();
+if(actual<preguntas.length-1){actual++;mostrar();}
+}
+
+function anterior(){
+guardarTiempo(); guardarRespuesta();
+if(actual>0){actual--;mostrar();}
+}
+
+function finalizar(){
+clearInterval(timerInterval);
+guardarTiempo(); guardarRespuesta();
+
+let correctas=0;
+preguntas.forEach((p,i)=>{
+if(respuestas[i]==p.a) correctas++;
+});
+
+let tiempoTotal=(Date.now()-inicioExamen)/1000;
+
+let res=`<h2>Resultados</h2>
+<p>Nombre: ${document.getElementById("nombre").value}</p>
+<p>Cuenta: ${document.getElementById("cuenta").value}</p>
+<p>Calificación: ${(correctas/preguntas.length*10).toFixed(2)}</p>
+<p>Tiempo total: ${tiempoTotal.toFixed(2)} s</p>`;
+
+preguntas.forEach((p,i)=>{
+res+=`<p>${i+1}. Tiempo: ${tiempos[i] ? tiempos[i].toFixed(2) : 0} s</p>`;
+});
+
+res+=`<button onclick="pdf()">Descargar PDF</button>`;
+
+document.getElementById("examen").classList.add("hidden");
+document.getElementById("resultado").classList.remove("hidden");
+document.getElementById("resultado").innerHTML=res;
+}
+
+function pdf(){
+const {jsPDF}=window.jspdf;
+let doc=new jsPDF();
+doc.text(document.getElementById("resultado").innerText,10,10);
+doc.save("resultado.pdf");
+}
+
+</script>
+
+</body>
+</html>
